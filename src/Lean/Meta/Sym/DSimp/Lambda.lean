@@ -21,9 +21,10 @@ public partial def dsimpLambda : DSimproc := fun e =>
 where
   go (e : Expr) (fvars : Array Expr) (modified : Bool) : DSimpM Result := do
     match e with
-    | .lam n d b c =>
-      match (← dsimp (← instantiateRevBetaS d fvars)) with
-      | .rfl _ => withLocalDecl n c d fun x => go b (fvars.push x) modified
+    | .lam n d b c => do
+      let dInst ← instantiateRevBetaS d fvars
+      match (← dsimp dInst) with
+      | .rfl _ => withLocalDecl n c dInst fun x => go b (fvars.push x) modified
       | .step d' _ => withLocalDecl n c d' fun x => go b (fvars.push x) true
     | _ =>
       let r ← dsimp (← instantiateRevBetaS e fvars)

@@ -18,14 +18,16 @@ public def dsimpLet : DSimproc := fun e =>
 where
   go (e : Expr) (fvars : Array Expr) (modified : Bool) : DSimpM Result := do
     match e with
-    | .letE n t v b nd =>
-      match (← dsimp (← instantiateRevBetaS t fvars)), (← dsimp (← instantiateRevBetaS v fvars)) with
+    | .letE n t v b nd => do
+      let tInst ← instantiateRevBetaS t fvars
+      let vInst ← instantiateRevBetaS v fvars
+      match (← dsimp tInst), (← dsimp vInst) with
       | .rfl _, .rfl _ =>
-        withLetDecl n t v (nondep := nd) fun x => go b (fvars.push x) modified
+        withLetDecl n tInst vInst (nondep := nd) fun x => go b (fvars.push x) modified
       | .step t' _, .rfl _ =>
-        withLetDecl n t' v (nondep := nd) fun x => go b (fvars.push x) true
+        withLetDecl n t' vInst (nondep := nd) fun x => go b (fvars.push x) true
       | .rfl _, .step v' _ =>
-        withLetDecl n t v' (nondep := nd) fun x => go b (fvars.push x) true
+        withLetDecl n tInst v' (nondep := nd) fun x => go b (fvars.push x) true
       | .step t' _, .step v' _ =>
         withLetDecl n t' v' (nondep := nd) fun x => go b (fvars.push x) true
     | _ =>
